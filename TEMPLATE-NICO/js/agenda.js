@@ -15,7 +15,8 @@
      de consulta oculto como respaldo. Los horarios se piden cuando #agenda se acerca a la pantalla (o al tocar un CTA)
      y no al cargar la página. Si el CRM no responde o no hay horarios, vuelve el formulario de consulta (con los datos
      cargados si falló la reserva).
-   - Sin JS se ve el formulario de consulta, que hace un POST normal a api/contact.php. */
+   - Sin JS se ve el formulario de consulta, que hace un POST normal a api/contact.php; el envío pide la verificación
+     invisible (reto), así que sin JS contact.php explica que hace falta activarlo. */
 (() => {
   'use strict';
 
@@ -288,6 +289,50 @@
       history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
     }
 
+    // Verificación invisible (en lugar de un captcha; ver crm_reto_valido en api/_crm.php): al empezar a completar el
+    // formulario se pide un reto y, antes de enviar, se busca un número tal que sha256(reto:número) empiece con
+    // `ceros` ceros (menos de un segundo). El servidor no acepta un envío hecho antes de los 3 segundos de pedido el
+    // reto: si la persona fue más rápida (autocompletar), acá se espera lo que falta antes de mandar.
+    const RETO_ESPERA_MS = 3500;
+    const RETO_VIGENCIA_MS = 5 * 60 * 60 * 1000;
+    let reto = null; // { valor, ceros, pedido, numero }
+    const campoOculto = (nombre) => {
+      let input = contacto.elements.namedItem(nombre);
+      if (!input) {
+        input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = nombre;
+        contacto.append(input);
+      }
+      return input;
+    };
+    const resolver = async (valor, ceros) => {
+      const prefijo = '0'.repeat(ceros);
+      const codificar = new TextEncoder();
+      for (let n = 0; n < 5e6; n++) {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', codificar.encode(`${valor}:${n}`)));
+        const hex = [...hash.slice(0, Math.ceil(ceros / 2))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hex.startsWith(prefijo)) return String(n);
+      }
+      return '';
+    };
+    let pidiendoReto = null;
+    const pedirReto = () => {
+      if (reto && Date.now() - reto.pedido < RETO_VIGENCIA_MS) return Promise.resolve(reto);
+      if (pidiendoReto) return pidiendoReto;
+      pidiendoReto = (async () => {
+        const { status, datos } = await pedir(`${contacto.action}?reto=1`, { method: 'GET' }, TIMEOUT_CONSULTA_MS);
+        pidiendoReto = null;
+        if (status !== 200 || !datos || !datos.reto || !window.crypto || !crypto.subtle) return null;
+        const pedido = Date.now();
+        const numero = await resolver(datos.reto, Number(datos.ceros) || 3);
+        reto = { valor: datos.reto, pedido, numero };
+        return reto;
+      })();
+      return pidiendoReto;
+    };
+    contacto.addEventListener('focusin', () => { pedirReto(); }, { once: true });
+
     const revalidar = (e) => {
       renovarIdem(); // datos nuevos, envío nuevo
       if (intentado && campos.includes(e.target)) marcarError(e.target, validar(e.target));
@@ -307,6 +352,13 @@
       contacto.setAttribute('aria-busy', 'true');
       enviar.setAttribute('aria-disabled', 'true');
       etiqueta.textContent = 'Enviando…';
+      const r = await pedirReto();
+      if (r) {
+        const falta = RETO_ESPERA_MS - (Date.now() - r.pedido);
+        if (falta > 0) await new Promise((listo) => setTimeout(listo, falta));
+        campoOculto('reto').value = r.valor;
+        campoOculto('reto_numero').value = r.numero;
+      }
       const { status, datos } = await pedir(contacto.action, { method: 'POST', body: new FormData(contacto) }, TIMEOUT_CONSULTA_MS);
       enviando = false;
       contacto.removeAttribute('aria-busy');
@@ -316,6 +368,7 @@
       if (status >= 200 && status < 300 && datos && datos.ok) {
         contacto.reset();
         renovarIdem();
+        reto = null; // una consulta nueva lleva su propio reto
         return exito();
       }
       const mail = document.createElement('a');
