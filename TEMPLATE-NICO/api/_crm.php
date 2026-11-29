@@ -609,6 +609,108 @@ function crm_form_token_valido(array $cfg, string $token, string $idem, ?string 
     }
 }
 
+// Verificación invisible del formulario de consulta ---------------------------------
+
+/** Cuántos ceros hexadecimales tiene que tener al principio el hash: 3 = unas 4.000 vueltas, menos de un segundo. */
+const CRM_RETO_CEROS = 3;
+
+/**
+ * Reto para el formulario de consulta (en lugar de un captcha). El navegador lo
+ * pide al empezar a completar el formulario y, antes de enviar, busca un número
+ * tal que sha256(reto + ':' + número) empiece con CRM_RETO_CEROS ceros. A una
+ * persona no le cuesta nada (lo hace la página, en menos de un segundo); a un
+ * programa que manda formularios por miles le cuesta tiempo de procesador por
+ * cada uno, y uno que manda el POST directo, sin la página, no lo tiene.
+ * Además mide el tiempo: nadie completa nombre, empresa, correo y la casilla
+ * de consentimiento en menos de tres segundos.
+ *
+ * Sin cuentas en otros servicios y sin mandar datos del visitante a terceros
+ * (reCAPTCHA y Turnstile sí lo hacen, y obligarían a cambiar la política de
+ * privacidad). Formato: marca de tiempo . sal . HMAC con el secreto de la web.
+ */
+function crm_reto_nuevo(array $cfg): string
+{
+    $ts = (string) time();
+    $sal = bin2hex(random_bytes(8));
+    return $ts . '.' . $sal . '.' . hash_hmac('sha256', 'reto-consulta|' . $ts . '|' . $sal, (string) $cfg['secreto']);
+}
+
+/**
+ * ¿El reto resuelto es válido? Entre 3 segundos y 6 horas después de pedido,
+ * con la cuenta bien hecha, y para hasta tres envíos distintos (los reintentos
+ * de la misma consulta usan la misma clave de idempotencia y no suman).
+ *
+ * @param string|null $motivo falta | rapido | vencido | invalido | usado
+ */
+function crm_reto_valido(array $cfg, string $reto, string $numero, string $idem, ?string &$motivo = null): bool
+{
+    $motivo = null;
+    if ($reto === '') {
+        $motivo = 'falta';
+        return false;
+    }
+    if (!preg_match('/^(\d{9,11})\.([0-9a-f]{16})\.([0-9a-f]{64})$/', $reto, $m) || !preg_match('/^\d{1,10}$/', $numero)) {
+        $motivo = 'invalido';
+        return false;
+    }
+    $esperada = hash_hmac('sha256', 'reto-consulta|' . $m[1] . '|' . $m[2], (string) $cfg['secreto']);
+    if (!hash_equals($esperada, $m[3]) || !str_starts_with(hash('sha256', $reto . ':' . $numero), str_repeat('0', CRM_RETO_CEROS))) {
+        $motivo = 'invalido';
+        return false;
+    }
+    $edad = time() - (int) $m[1];
+    if ($edad < -60) {
+        $motivo = 'invalido';
+        return false;
+    }
+    if ($edad < 3) {
+        $motivo = 'rapido';
+        return false;
+    }
+    if ($edad > 21600) {
+        $motivo = 'vencido';
+        return false;
+    }
+    $dir = crm_carpeta($cfg['cache']);
+    if ($dir === null) {
+        return true;
+    }
+    $file = $dir . DIRECTORY_SEPARATOR . 'rt-' . $m[2] . '.json';
+    $fh = @fopen($file, 'c+');
+    if ($fh === false) {
+        return true;
+    }
+    try {
+        flock($fh, LOCK_EX);
+        $raw = stream_get_contents($fh);
+        $usos = json_decode($raw !== false && $raw !== '' ? $raw : '[]', true);
+        $usos = is_array($usos) ? array_values(array_filter($usos, 'is_string')) : [];
+        if (!in_array($idem, $usos, true)) {
+            if (count($usos) >= 3) {
+                $motivo = 'usado';
+                return false;
+            }
+            $usos[] = $idem;
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, json_encode($usos));
+            fflush($fh);
+        }
+        return true;
+    } finally {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        @chmod($file, 0600);
+        if (random_int(1, 20) === 1) {
+            foreach (glob($dir . DIRECTORY_SEPARATOR . 'rt-*.json') ?: [] as $viejo) {
+                if (@filemtime($viejo) < time() - 21700) {
+                    @unlink($viejo);
+                }
+            }
+        }
+    }
+}
+
 /** Clave de idempotencia para el CRM a partir de la que genera el navegador. */
 function crm_idem(string $idemNavegador, string $ipHash): string
 {

@@ -6,6 +6,9 @@
  *
  * - Solo acepta POST.
  * - Honeypot: si el campo oculto "website" viene completo, responde OK sin enviar.
+ * - Verificación invisible en lugar de captcha (crm_reto_valido en _crm.php):
+ *   GET ?reto=1 da un reto que la página resuelve antes de enviar; sin él, o
+ *   con el formulario completado en menos de 3 segundos, no se envía nada.
  * - Valida en el servidor (requeridos, longitudes, mail) y no deja pasar saltos
  *   de línea a las cabeceras del mail.
  * - Límite simple por IP: RATE_MAX envíos cada RATE_WINDOW segundos.
@@ -129,6 +132,19 @@ function respond(bool $ok, int $status = 200, string $error = '', bool $seguir =
 }
 
 // Pedido ----------------------------------------------------------------------
+// GET ?reto=1: el reto de la verificación invisible (crm_reto_nuevo). Lo pide
+// js/agenda.js cuando la persona empieza a completar el formulario. No se
+// guarda en la CDN: cada visitante tiene que recibir uno propio.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && ($_GET['reto'] ?? '') === '1') {
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Type: application/json; charset=utf-8');
+    $cfgReto = crm_config();
+    echo json_encode($cfgReto === null ? ['ok' => true, 'reto' => null]
+        : ['ok' => true, 'reto' => crm_reto_nuevo($cfgReto), 'ceros' => CRM_RETO_CEROS]);
+    exit;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     if (!wants_json()) {
@@ -149,6 +165,28 @@ if (single_line(input('website')) !== '') {
     respond(true);
 }
 
+// Verificación invisible (en lugar de un captcha): crm_reto_valido(). Sin la
+// configuración del CRM no hay secreto con qué firmar y se sigue como antes.
+// · Sin reto: el envío no pasó por la página (un programa que manda el POST
+//   directo) o el navegador no tiene JavaScript. Se le explica cómo seguir.
+// · Hecho en menos de 3 segundos o con la cuenta mal: un programa. Se le
+//   contesta OK, como al honeypot, para que no aprenda a esquivarlo.
+// · Vencido (la página quedó abierta más de 6 horas) o usado: que recargue.
+$cfgReto = crm_config();
+if ($cfgReto !== null) {
+    $motivoReto = null;
+    if (!crm_reto_valido($cfgReto, single_line(input('reto')), single_line(input('reto_numero')),
+                         single_line(input('idem')), $motivoReto)) {
+        error_log('[contact.php] verificación invisible: ' . $motivoReto);
+        if ($motivoReto === 'rapido' || $motivoReto === 'invalido') {
+            respond(true);
+        }
+        respond(false, 422, $motivoReto === 'falta'
+            ? 'No pudimos verificar el envío. Para mandar la consulta desde acá hace falta tener JavaScript activado en el navegador.'
+            : 'La página estuvo abierta mucho tiempo. Recargala y probá de nuevo.');
+    }
+}
+
 [$persona, $error] = crm_persona_del_formulario();
 if ($error !== '') {
     respond(false, 422, $error);
@@ -156,6 +194,17 @@ if ($error !== '') {
 ['nombre' => $nombre, 'empresa' => $empresa, 'mail' => $mail, 'telefono' => $telefono, 'mensaje' => $mensaje] = $persona;
 $necesidad = $persona['necesidad'] !== '' ? $persona['necesidad'] : NECESIDAD_VACIA;
 $origen = origin_path();
+
+// Pinta de bot aunque haya pasado la verificación: el mismo texto en nombre,
+// empresa y mensaje (el bot del 27/11/2026 escribió «Daniel Semly» en los
+// tres) o un enlace en el nombre o la empresa. Se contesta OK y no sale ni el
+// mail ni la consulta al CRM. Es la misma regla que entrada_web_spam() del CRM.
+$parecido = static fn(string $s): string => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $s)));
+if (($parecido($nombre) !== '' && $parecido($nombre) === $parecido($empresa) && $parecido($nombre) === $parecido($mensaje))
+    || preg_match('#(https?://|www\.)#i', $nombre . ' ' . $empresa)) {
+    error_log('[contact.php] consulta descartada: parece un bot');
+    respond(true);
+}
 
 // Consentimiento expreso (Ley 25.326, art. 5): la casilla no viene marcada.
 if (!crm_acepto()) {
