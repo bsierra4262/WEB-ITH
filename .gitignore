@@ -23,6 +23,7 @@ Thumbs.db
 # Configuración local del CRM para la home (TEMPLATE-NICO/api/_crm.php la busca en ../config): nunca se versiona
 /config/*
 !/config/crm.example.php
+!/config/correo.example.php
 
 # WordPress local (WORDPRESS/): se versiona solo el tema propio y los scripts
 WORDPRESS/sitio/wp-admin/
