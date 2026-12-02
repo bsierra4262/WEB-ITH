@@ -31,9 +31,9 @@
  *   la cola de _crm.php (fuera del webroot) y entra con el próximo envío o
  *   con el cron. Sin configuración del CRM, solo sale el mail, como antes.
  *
- * No guarda secretos: usa mail() del hosting y la configuración del CRM vive
- * fuera del webroot (ver _crm.php). Si los mails caen en spam, revisar
- * SPF/DKIM del dominio en hPanel → Emails.
+ * No guarda secretos: el mail sale por el relay de Google Workspace con la
+ * configuración de _correo.php (fuera del webroot; sin ella usa mail() del
+ * hosting) y la del CRM también vive fuera del webroot (ver _crm.php).
  */
 
 declare(strict_types=1);
@@ -44,10 +44,11 @@ ini_set('display_errors', '0');
 // Texto de los campos, opciones de "¿Qué necesitás?", canal de origen,
 // consentimiento y conexión con el CRM (compartido con agenda.php).
 require __DIR__ . '/_crm.php';
+require __DIR__ . '/_correo.php';
 
 // Configuración ---------------------------------------------------------------
 const MAIL_TO = 'info@intellihelp.tech';
-const MAIL_FROM = 'no-reply@intellihelp.tech';
+const MAIL_FROM = 'no-reply@intellihelp.tech'; // solo si no hay relay (ver _correo.php)
 const MAIL_FROM_NAME = 'Web Intellihelp';
 // Las redirecciones vuelven a la página desde la que se envió (campo "origen",
 // validado con origin_path()); si no llega, a la home. El ancla del envío
@@ -227,8 +228,6 @@ $canal = crm_origen($_POST);
 
 // Mail ------------------------------------------------------------------------
 $subject = 'Nueva solicitud de reunión — ' . $empresa;
-$encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-$fromName = '=?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?=';
 
 $lines = [
     'Nueva solicitud de reunión desde www.intellihelp.tech',
@@ -250,21 +249,10 @@ $lines = [
     'Cómo llegó al sitio (primera visita):',
     ...crm_origen_lineas($canal),
 ];
-$body = implode("\r\n", $lines);
-
-$headers = [
-    'From' => $fromName . ' <' . MAIL_FROM . '>',
-    'Reply-To' => $mail,
-    'MIME-Version' => '1.0',
-    'Content-Type' => 'text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding' => '8bit',
-    'X-Mailer' => 'intellihelp-web',
-];
-
-$sent = @mail(MAIL_TO, $encodedSubject, $body, $headers, '-f' . MAIL_FROM);
+$sent = correo_enviar_aviso(MAIL_TO, $subject, implode("\n", $lines), $mail, MAIL_FROM_NAME, MAIL_FROM);
 
 if (!$sent) {
-    error_log('[contact.php] mail() devolvió false');
+    error_log('[contact.php] el aviso a info@ no salió');
     respond(false, 500, 'No pudimos enviar tus datos en este momento. Probá de nuevo en unos minutos.');
 }
 

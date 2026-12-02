@@ -46,9 +46,10 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 
 require __DIR__ . '/_crm.php';
+require __DIR__ . '/_correo.php';
 
 const MAIL_TO = 'info@intellihelp.tech';
-const MAIL_FROM = 'no-reply@intellihelp.tech';
+const MAIL_FROM = 'no-reply@intellihelp.tech'; // solo si no hay relay (ver _correo.php)
 const MAIL_FROM_NAME = 'Web Intellihelp';
 const CACHE_SEG = 60;
 const CACHE_RESPALDO_SEG = 300; // si el CRM no responde, la última respuesta buena sirve hasta 5 min
@@ -448,16 +449,8 @@ $lines = [
     'Cómo llegó al sitio (primera visita):',
     ...crm_origen_lineas($origen),
 ];
-$headers = [
-    'From' => '=?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . MAIL_FROM . '>',
-    'Reply-To' => $persona['mail'],
-    'MIME-Version' => '1.0',
-    'Content-Type' => 'text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding' => '8bit',
-    'X-Mailer' => 'intellihelp-web',
-];
-if (!@mail(MAIL_TO, '=?UTF-8?B?' . base64_encode($subject) . '?=', implode("\r\n", $lines), $headers, '-f' . MAIL_FROM)) {
-    error_log('[agenda.php] mail() devolvió false (reserva ' . substr($idem, 0, 16) . ')');
+if (!correo_enviar_aviso(MAIL_TO, $subject, implode("\n", $lines), $persona['mail'], MAIL_FROM_NAME, MAIL_FROM)) {
+    error_log('[agenda.php] el aviso a info@ no salió (reserva ' . substr($idem, 0, 16) . ')');
 }
 
 // Aprovecha que el CRM respondió para mandar consultas que quedaron en la cola.
