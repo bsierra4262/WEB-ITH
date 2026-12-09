@@ -1,0 +1,14 @@
+<!-- Pegar justo antes de </body> en el index.html de intellihelp.tech (y en /servicios/ si aplica). Clau Cave, 01/12/2026 -->
+<script id="cc-sin-numeral">(function(){
+var H=location.hostname,K='cc_ir',ss=null;try{ss=window.sessionStorage}catch(e){}
+function ir(id,suave){if(!id)return false;var el=document.getElementById(id);if(!el){try{el=document.querySelector('[name="'+id+'"]')}catch(e){}}if(!el){try{el=document.getElementById(encodeURIComponent(id))}catch(e){}}if(!el){try{el=document.getElementById(decodeURIComponent(id))}catch(e){}}if(!el)return false;var q=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;var y=el.getBoundingClientRect().top+pageYOffset-90;window.scrollTo({top:y,behavior:(suave&&!q)?'smooth':'auto'});return true}
+function limpiar(){if(location.hash&&history.replaceState){history.replaceState(null,'',location.pathname+location.search)}}
+function mismaPagina(u){return u.hostname===H&&u.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')&&u.search===location.search}
+function preparar(){[].forEach.call(document.querySelectorAll('a[href*="#"]'),function(a){var raw=a.getAttribute('href');if(!raw||raw==='#'||/^#!/.test(raw))return;var u;try{u=new URL(raw,location.href)}catch(e){return}if(u.hostname!==H||!u.hash)return;var id=decodeURIComponent(u.hash.slice(1));u.hash='';a.setAttribute('href',u.href);a.setAttribute(mismaPagina(u)?'data-cc-id':'data-cc-ir',id)})}
+document.addEventListener('click',function(e){if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a');if(!a)return;var i=a.getAttribute('data-cc-id');if(i){e.preventDefault();if(/ez-toc/.test(a.className))e.stopImmediatePropagation();setTimeout(function(){ir(i,true);limpiar()},30);return}var d=a.getAttribute('data-cc-ir');if(d&&ss){try{ss.setItem(K,d)}catch(x){}}},true);
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var a=e.target;if(a&&a.tagName==='A'&&!a.hasAttribute('href')&&a.getAttribute('role')==='button'){e.preventDefault();a.click()}},true);
+function alCargar(){preparar();var id=null;if(location.hash){id=decodeURIComponent(location.hash.slice(1));limpiar()}else if(ss){try{id=ss.getItem(K);ss.removeItem(K)}catch(x){}}if(id){setTimeout(function(){ir(id,false)},60);setTimeout(function(){ir(id,false)},700)}}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',alCargar)}else{alCargar()}
+window.addEventListener('hashchange',function(){var id=decodeURIComponent(location.hash.slice(1));ir(id,true);limpiar()});
+setInterval(function(){if(location.hash&&!/^#!/.test(location.hash))limpiar()},800);
+})();</script>

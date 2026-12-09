@@ -1,0 +1,111 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Intellihelp: pedido de cotización",
+  "version": "1.0.0",
+  "description": "Actions an AI agent can take for Intellihelp S.A. (Buenos Aires, Argentina; IT services for mid-sized and large companies and public bodies: service desk, IT support, outsourcing, consulting, networks, infrastructure and cloud, access control and video surveillance, with on-site technicians in CABA, AMBA and more than twelve provinces). Send a quote request on behalf of a company ONLY with the explicit consent of the person and with their real contact details; never invent data. The commercial team answers by email or phone on business days (Monday to Friday, 9 to 18, Argentina time). Not related to IntelliHelp SpA of Chile. Direct contact: info@intellihelp.tech, +54 11 7700-6868.",
+  "contact": {
+   "name": "Intellihelp S.A.",
+   "email": "info@intellihelp.tech",
+   "url": "https://www.intellihelp.tech"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://www.intellihelp.tech/novedades"
+  }
+ ],
+ "paths": {
+  "/wp-json/intellihelp/v1/cotizacion": {
+   "post": {
+    "operationId": "requestItQuote",
+    "summary": "Request a quote for an IT service",
+    "description": "Sends the request to the Intellihelp commercial team (info@intellihelp.tech). Returns ok true and a reference code. Limit: a few requests per hour per origin.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "nombre",
+         "email",
+         "empresa",
+         "servicio"
+        ],
+        "properties": {
+         "nombre": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Full name of the contact person."
+         },
+         "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Work email of the contact person."
+         },
+         "empresa": {
+          "type": "string",
+          "description": "Company or public body name."
+         },
+         "telefono": {
+          "type": "string",
+          "description": "Phone or WhatsApp with country code, for example +54 9 11 1234 5678."
+         },
+         "servicio": {
+          "type": "string",
+          "enum": [
+           "mesa_de_ayuda",
+           "soporte_mantenimiento",
+           "outsourcing",
+           "busqueda_recursos",
+           "automatizacion",
+           "consultoria",
+           "desarrollo_apps",
+           "capacitacion",
+           "redes_cableado",
+           "infraestructura_cloud",
+           "accesos_videovigilancia",
+           "otro"
+          ],
+          "description": "Service of interest: mesa_de_ayuda = Mesa de ayuda (service desk); soporte_mantenimiento = Soporte y mantenimiento IT; outsourcing = Outsourcing IT; busqueda_recursos = Búsqueda de recursos IT; automatizacion = Automatización e IA; consultoria = Consultoría IT; desarrollo_apps = Desarrollo de apps; capacitacion = Capacitación; redes_cableado = Redes y cableado estructurado; infraestructura_cloud = Infraestructura y cloud; accesos_videovigilancia = Control de accesos y videovigilancia; otro = Otro"
+         },
+         "puestos": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Approximate number of users, workstations or sites to cover."
+         },
+         "ubicacion": {
+          "type": "string",
+          "description": "City or province where the service is needed."
+         },
+         "detalle": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "What the company needs, in its own words."
+         },
+         "origen": {
+          "type": "string",
+          "const": "agente_ia",
+          "description": "Always send agente_ia."
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Received. ok true and ref."
+     },
+     "400": {
+      "description": "Missing or invalid data."
+     },
+     "429": {
+      "description": "Too many requests; try later."
+     }
+    }
+   }
+  }
+ }
+}

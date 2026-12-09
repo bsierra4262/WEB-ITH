@@ -234,6 +234,8 @@ const W = 'https://www.intellihelp.tech';
 const UTM = 'utm_source=google&utm_medium=cpc&utm_campaign=vieja';
 const casos = [];
 const caso = (nombre, url, esperado, opciones) => casos.push({ nombre, url, esperado, opciones });
+// HTML del sitio: el navegador revalida siempre y la CDN de Hostinger lo guarda una hora (ver el .htaccess)
+const HTML_CC = 'public, max-age=0, s-maxage=3600';
 const conUtm = (destino) => destino.includes('#') ? destino.replace('#', '?' + UTM + '#') : destino + (destino.includes('?') ? '&' : '?') + UTM;
 
 // Dominio canónico, un salto
@@ -247,13 +249,13 @@ caso('http www con X-Forwarded-Proto https (CDN)', 'http://www.intellihelp.tech/
 caso('http www con HTTPS=on (CDN)', 'http://www.intellihelp.tech/', { status: 200 }, { env: { HTTPS: 'on' } });
 caso('http www con X-Forwarded-SSL on', 'http://www.intellihelp.tech/', { status: 200 }, { headers: { 'X-Forwarded-SSL': 'on' } });
 caso('http sin www aunque el CDN diga https', 'http://intellihelp.tech/', { status: 301, location: W + '/' }, { headers: { 'X-Forwarded-Proto': 'https' } });
-caso('home https www', W + '/', { status: 200, cuerpo: 'index.html', cc: 'no-cache' });
+caso('home https www', W + '/', { status: 200, cuerpo: 'index.html', cc: HTML_CC });
 caso('carpeta sin barra (un salto)', 'http://intellihelp.tech/postulate', { status: 301, location: W + '/postulate/' });
 caso('carpeta sin barra https', W + '/diagnostico-sin-cargo', { status: 301, location: W + '/diagnostico-sin-cargo/' });
 caso('carpeta sin barra con UTM', W + '/postulate?' + UTM, { status: 301, location: W + '/postulate/?' + UTM });
 caso('/index.html -> /', W + '/index.html', { status: 301, location: W + '/' });
 caso('/postulate/index.html -> /postulate/ con UTM', W + '/postulate/index.html?' + UTM, { status: 301, location: W + '/postulate/?' + UTM });
-caso('páginas nuevas 200: diagnóstico', W + '/diagnostico-sin-cargo/', { status: 200, cuerpo: 'diagnostico-sin-cargo/index.html', cc: 'no-cache' });
+caso('páginas nuevas 200: diagnóstico', W + '/diagnostico-sin-cargo/', { status: 200, cuerpo: 'diagnostico-sin-cargo/index.html', cc: HTML_CC });
 caso('páginas nuevas 200: postulate', W + '/postulate/', { status: 200, cuerpo: 'postulate/index.html' });
 caso('páginas nuevas 200: privacidad', W + '/privacidad/', { status: 200, cuerpo: 'privacidad/index.html' });
 caso('páginas nuevas 200: gracias-reserva', W + '/gracias-reserva/', { status: 200, cuerpo: 'gracias-reserva/index.html' });
@@ -363,7 +365,11 @@ caso('http sin www /?page_id=32 un salto', 'http://intellihelp.tech/?page_id=32'
 caso('PDF de servicios 2019 accesible', W + '/wp-content/uploads/2019/07/ITH-servicios-digital.pdf', { status: 200, cc: 'public, max-age=86400' });
 caso('verificación de Search Console', W + '/google9ffcbef7277c41a3.html', { status: 200, cuerpo: 'google9ffcbef7277c41a3.html' });
 caso('robots.txt', W + '/robots.txt', { status: 200, cc: 'no-cache' });
-caso('llms.txt', W + '/llms.txt', { status: 200, cc: 'no-cache' });
+caso('llms.txt', W + '/llms.txt', { status: 200, cc: 'no-cache', ct: 'text/plain; charset=UTF-8' });
+caso('llms-full.txt', W + '/llms-full.txt', { status: 200, cc: 'no-cache', ct: 'text/plain; charset=UTF-8' });
+// Descripción para agentes de IA: JSON en UTF-8 y legible desde cualquier origen
+caso('agentes: openapi.json', W + '/.well-known/openapi.json', { status: 200, ct: 'application/json; charset=UTF-8', cors: '*' });
+caso('agentes: ai-plugin.json', W + '/.well-known/ai-plugin.json', { status: 200, ct: 'application/json; charset=UTF-8', cors: '*' });
 caso('sitemap.xml', W + '/sitemap.xml', { status: 200, cc: 'no-cache' });
 caso('.well-known', W + '/.well-known/acme-challenge/token123', { status: 200 });
 caso('.git oculto -> 403', W + '/.git/config', { status: 403 });
@@ -393,7 +399,7 @@ caso('woff2 con versión', W + '/fonts/saira-latin.woff2?v=1', { status: 200, cc
 caso('png de clientes con guiones no se toma como hash', W + '/img/clientes/gemez-depositos-fiscales.png', { status: 200, cc: 'public, max-age=2592000' });
 caso('asset con hash en /assets/', W + '/assets/index-Bx3k9_aQ.js', { status: 200, cc: 'public, max-age=31536000, immutable' });
 caso('video', W + '/video/hero-placeholder.mp4', { status: 200, cc: 'public, max-age=2592000' });
-caso('HTML de página', W + '/privacidad/', { status: 200, cc: 'no-cache' });
+caso('HTML de página', W + '/privacidad/', { status: 200, cc: HTML_CC });
 caso('/novedades/ sin cabeceras del sitio', W + '/novedades/', { status: 200, cc: null });
 
 // ---------------------------------------------------------------------------------------------- ejecución
@@ -406,6 +412,8 @@ for (const c of casos) {
   if ('location' in e && r.location !== e.location) errores.push(`location ${r.location} (esperado ${e.location})`);
   if ('cuerpo' in e && r.cuerpo !== e.cuerpo) errores.push(`sirve ${r.cuerpo} (esperado ${e.cuerpo})`);
   if ('cc' in e && (r.headers['cache-control'] || null) !== e.cc) errores.push(`cache-control ${r.headers['cache-control']} (esperado ${e.cc})`);
+  if ('ct' in e && (r.headers['content-type'] || null) !== e.ct) errores.push(`content-type ${r.headers['content-type']} (esperado ${e.ct})`);
+  if ('cors' in e && (r.headers['access-control-allow-origin'] || null) !== e.cors) errores.push(`access-control-allow-origin ${r.headers['access-control-allow-origin']} (esperado ${e.cors})`);
   if ('robots' in e && r.headers['x-robots-tag'] !== e.robots) errores.push(`x-robots-tag ${r.headers['x-robots-tag']}`);
   if (r.location && r.location.includes('%23')) errores.push('el ancla quedó codificada como %23');
   if (r.location && /#[^?]*\?/.test(r.location)) errores.push('la consulta quedó después del ancla');

@@ -67,7 +67,7 @@ async function abrir(ruta, ancho, alto, movil, quieto = false) {
     console.log(`${ruta}: 429, espero ${intento * 30} s`);
     await espera(intento * 30000);
   }
-  await espera(2600); // animación de carga y entrada del hero
+  await espera(3600); // animación de carga, entrada del hero y contadores hasta su número final
   return p;
 }
 // Recorre la página hasta `hasta` (o hasta el final) para que se armen carruseles y entren las animaciones; con

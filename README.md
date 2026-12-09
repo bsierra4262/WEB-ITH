@@ -150,6 +150,11 @@ Todas salen del sitio publicado en www.intellihelp.tech, con las animaciones ter
 - **SEO y medición.** JSON-LD en todas las páginas (organización, servicio, `FAQPage`, migas),
   sitemap, `llms.txt`, 301 del sitio anterior con UTM y Google Tag Manager con eventos de cada CTA,
   reserva y consulta; origen de la visita guardado para el CRM.
+- **Apto para agentes de IA.** `llms.txt` y `llms-full.txt` con la ficha de la empresa,
+  `/.well-known/openapi.json` y `ai-plugin.json` para que un asistente pida una cotización en nombre
+  de una empresa, y `Content-Signal` en `robots.txt` (buscar y responder sí, entrenar modelos no).
+- **Dirección limpia en la home.** Los enlaces del menú y los que llegan desde el blog bajan a la
+  sección y la barra de direcciones queda sin el `#`.
 - **Postulaciones por HiringRoom**, cargado recién al acercarse a la sección y con su contenido
   limpiado antes de mostrarse.
 - **WhatsApp con mensaje precargado** distinto por página.
@@ -186,6 +191,8 @@ TEMPLATE-NICO/        Sitio principal (lo que se publica en public_html)
                         socios/ (logos en WebP); cada foto con variantes de 320 y 480 px
   fonts/, video/        Saira servida desde el sitio y el video institucional del inicio (720p y 1080p)
   .htaccess             Reglas de lanzamiento en Hostinger
+  .well-known/          openapi.json y ai-plugin.json (pedido de cotización para agentes de IA)
+  robots.txt, sitemap.xml, llms.txt, llms-full.txt   Buscadores y asistentes de IA
   README.md, README-movimiento.md   Documentación del sitio y del movimiento
 WORDPRESS/            Blog "Novedades": tema propio (wp-content/themes/intellihelp) y scripts locales
 OLD/                  Versiones anteriores, no se publican: web-multipagina-vite/ y wordpress-anterior/
@@ -254,8 +261,8 @@ npm install
 npm run todo
 ```
 
-- **Emulador del `.htaccess`**: 287 casos (subdominios, aplicaciones, `/servicios/`, un solo
-  salto, cada 301 con y sin UTM, blog, 404, caché).
+- **Emulador del `.htaccess`**: 290 casos (subdominios, aplicaciones, `/servicios/`, un solo
+  salto, cada 301 con y sin UTM, blog, 404, caché y los archivos para agentes de IA).
 - **Rutas viejas en el servidor local**: 180 pedidos.
 - **Páginas en el navegador**: las 6 páginas a 1440 y 390 px, con y sin "reducir movimiento"
   (24 comprobaciones): errores de JavaScript, scroll horizontal, subrayados, controles nativos a

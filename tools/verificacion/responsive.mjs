@@ -105,7 +105,8 @@ function auditar(movil) {
   if (movil) {
     cajas.forEach(({ el, c }) => {
       // Enlaces dentro de un texto corrido: excepción de las pautas de accesibilidad (WCAG 2.5.8)
-      if (el.tagName === 'A' && el.closest('p, dd, .legal-body li, .faq__a') && !el.matches('.btn, .next-link')) return;
+      // (también el texto de las casillas de consentimiento: "...según el aviso de privacidad.")
+      if (el.tagName === 'A' && el.closest('p, dd, .legal-body li, .faq__a, .dx-check label') && !el.matches('.btn, .next-link')) return;
       const r = el.getBoundingClientRect();
       // Días del calendario del diagnóstico: 44 px de alto y el ancho que da la grilla de 7 columnas (en 320 px, 38 px;
       // por encima del mínimo de 24 px de WCAG 2.5.8)
@@ -129,8 +130,10 @@ function auditar(movil) {
   // Imágenes estiradas
   document.querySelectorAll('img').forEach((img) => {
     if (!visible(img) || !img.naturalWidth || img.src.endsWith('.svg')) return;
-    const r = img.getBoundingClientRect();
-    if (r.width > img.naturalWidth * 1.02 + 1) res.estiradas.push(`${desc(img)} ${Math.round(r.width)}px > ${img.naturalWidth}px reales`);
+    // Ancho de maquetación (offsetWidth) y no el de getBoundingClientRect: una animación de entrada que agranda la foto
+    // un instante (la cita de Carlos, scale 1.03) no es una imagen estirada.
+    const ancho = img.offsetWidth;
+    if (ancho > img.naturalWidth * 1.02 + 1) res.estiradas.push(`${desc(img)} ${(img.currentSrc || img.src).split('/').slice(-2).join('/')} ${ancho}px > ${img.naturalWidth}px reales`);
   });
   return res;
 }

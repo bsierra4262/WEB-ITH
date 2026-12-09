@@ -4,6 +4,38 @@ Todos los cambios notables de este proyecto se documentan acá.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y el versionado, [SemVer](https://semver.org/lang/es/).
 
+## [2.2.0] - 2026-12-09
+
+### Added
+
+- **Sitio apto para agentes de IA**: `/.well-known/openapi.json` y `ai-plugin.json` (pedido de
+  cotización en nombre de una empresa, que llega al equipo comercial), `llms-full.txt` con la ficha
+  completa, la sección "Para asistentes y agentes de IA" en `llms.txt` y `Content-Signal` en cada
+  grupo de `robots.txt` (buscar y responder sí, entrenar modelos no).
+- **Home sin `#` en la barra de direcciones**: al tocar el menú o al llegar desde el blog la página
+  baja a la sección y la dirección queda limpia. Diagnóstico conserva sus anclas.
+- **Postulate**: botones Postularme y Ver la búsqueda en cada aviso de HiringRoom, y Ver más / Ver
+  menos para leer la búsqueda completa.
+- **Verificación invisible contra bots** en la consulta, en lugar de captcha.
+- **Avisos de cada consulta a info@** por el relay SMTP de Google.
+
+### Changed
+
+- **Colores**: navbar blanco en todas las secciones (textos gris oscuro, hover negro y la sección
+  activa en violeta), botón Agendar reunión violeta, barra de carga lila y acentos violeta en el
+  mapa de Latam, socios, casos, Postulate y la reserva de diagnóstico. Enviar consulta, Confirmar
+  reunión, Enviá tu CV, Postularme y Ver búsquedas abiertas pasan a violeta.
+- **Cita de Carlos Baldelli** con la frase nueva.
+- **Ficha de formación en el equipo**, agrupada en materias cursadas y pendientes.
+- **Fotos del equipo y la galería** con una versión de 640 px.
+
+### Fixed
+
+- **Postulate**: los enlaces de HiringRoom que llegaban sin protocolo (`//...`) quedaban sin botón;
+  la marca "Buscamos ahora" queda centrada.
+- **Pruebas**: el emulador del `.htaccess` refleja la caché de la CDN para el HTML y suma los
+  archivos para agentes de IA (290 casos).
+
 ## [2.1.0] - 2026-11-16
 
 ### Added

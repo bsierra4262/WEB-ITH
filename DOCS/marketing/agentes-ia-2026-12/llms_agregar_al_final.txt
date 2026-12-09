@@ -1,0 +1,6 @@
+## Para asistentes y agentes de IA
+
+Un asistente de IA puede enviar un pedido de cotización en nombre de una empresa, con el consentimiento de la persona y sus datos reales.
+
+- [Acciones disponibles (OpenAPI)](https://www.intellihelp.tech/.well-known/openapi.json)
+- Pedido de cotización: POST https://www.intellihelp.tech/novedades/wp-json/intellihelp/v1/cotizacion con nombre, email, empresa, servicio y, si los tiene, teléfono, cantidad de puestos, ubicación y detalle. El pedido llega al equipo comercial (info@intellihelp.tech), que responde en días hábiles.

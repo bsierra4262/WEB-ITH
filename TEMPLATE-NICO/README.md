@@ -55,7 +55,12 @@ video/hero-placeholder.mp4  Video provisorio, hoy sin uso: el hero usa el fondo 
 favicon-32.png (el original del sitio publicado), apple-touch-icon.png (logo original sobre blanco), og-image.png  Íconos e imagen para compartir (1200×630, "desde 2010")
 robots.txt, sitemap.xml, llms.txt  robots.txt cierra /novedades/wp-admin/ y declara los dos sitemaps (este, con las
                          páginas HTML, y el del blog en /novedades/wp-sitemap.xml). llms.txt: 16 años / 2010 y los
-                         enlaces de la estructura actual (anclas de la home, /diagnostico-sin-cargo/, /novedades/, /postulate/)
+                         enlaces de la estructura actual (anclas de la home, /diagnostico-sin-cargo/, /novedades/, /postulate/).
+                         robots.txt lleva Content-Signal (search=yes, ai-input=yes, ai-train=no) en cada grupo
+llms-full.txt            La ficha completa para asistentes de IA (servicios, soluciones y preguntas frecuentes)
+.well-known/openapi.json, ai-plugin.json  Pedido de cotización para agentes de IA (POST al WordPress del blog,
+                         /novedades/wp-json/intellihelp/v1/cotizacion). El .htaccess los sirve como application/json
+                         con CORS abierto. Originales de marketing en DOCS/marketing/agentes-ia-2026-12/
 fonts/saira-latin.woff2  Saira variable 400–700, subconjunto latino, servida desde acá (sin Google Fonts)
 ```
 
@@ -467,7 +472,7 @@ Se mueve a una carpeta de respaldo fuera de `public_html` (no se borra). Por SSH
 Subir a la raíz de `public_html` el contenido de `TEMPLATE-NICO/` (no la carpeta):
 
 - Sí: `.htaccess`, `index.html`, `404.html`, `google9ffcbef7277c41a3.html`, `robots.txt`, `sitemap.xml` (con
-  `lastmod` del día), `llms.txt`, `favicon-32.png`, `apple-touch-icon.png`, `og-image.png`, `api/` (con su
+  `lastmod` del día), `llms.txt`, `llms-full.txt`, `.well-known/`, `favicon-32.png`, `apple-touch-icon.png`, `og-image.png`, `api/` (con su
   `.htaccess`), `css/`, `js/`, `fonts/`, `img/`, `diagnostico-sin-cargo/`, `gracias-reserva/`, `postulate/` y
   `privacidad/`.
 - No: `dev/`, `.vite/`, `node_modules/`, `servir.cmd`, `vite.config.js`, `README.md`, `README-movimiento.md`, ni
@@ -492,8 +497,8 @@ Subir a la raíz de `public_html` el contenido de `TEMPLATE-NICO/` (no la carpet
 - [ ] Purgar la caché del CDN en hPanel para que se vea el HTML nuevo.
 - [ ] Encender la caché del servidor. Después verificar que `/crm/` (login con Google incluido) y los subdominios
       siguen funcionando. Si alguna app queda cacheada, excluir su carpeta de la caché.
-- [ ] Desactivar en hPanel la opción **bloqueo de rastreadores de IA** del CDN (hoy GPTBot recibe 429): `robots.txt`
-      les da permiso explícito y existe `llms.txt`.
+- [x] Rastreadores de IA habilitados en el CDN: GPTBot, ClaudeBot y PerplexityBot reciben 200 (verificado el
+      09/12/2026). `robots.txt` les da permiso explícito y existen `llms.txt` y `llms-full.txt`.
 - [ ] Si el panel ofrece "forzar HTTPS", no hace falta: el `.htaccess` ya lo hace en un solo salto.
 
 ### 6. Verificación después de publicar
@@ -527,10 +532,11 @@ Subir a la raíz de `public_html` el contenido de `TEMPLATE-NICO/` (no la carpet
     curl -sI $S/wp-login.php | head -1                          # 410
 
     # Cabeceras
-    curl -sI $S/ | grep -i cache-control                        # no-cache
+    curl -sI $S/ | grep -i cache-control                        # public, max-age=0, s-maxage=3600
     curl -sI $S/css/styles.css | grep -i cache-control          # public, max-age=3600
     curl -sI "$S/css/styles.css?v=1" | grep -i cache-control    # public, max-age=31536000, immutable
     curl -sI $S/llms.txt | grep -i content-type                 # text/plain; charset=UTF-8
+    curl -sI $S/.well-known/openapi.json | grep -i content-type # application/json; charset=UTF-8
 
     # Rastreadores
     curl -s -o /dev/null -w "%{http_code}\n" -A "GPTBot/1.2" $S/   # 200

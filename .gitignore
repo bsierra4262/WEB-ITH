@@ -61,3 +61,6 @@ tools/publicar/dist/
 
 # Zips de fotos y material que se pasa por la carpeta del proyecto (no se versionan)
 /*.zip
+
+# Resultados de verificar.mjs cuando se corre desde la raíz
+/resultados/
