@@ -255,12 +255,21 @@ DirectoryIndex index.html index.php
 # enrutador (CRM, blog) siguen mostrando su página; el resto de las rutas inexistentes, la del sitio.
 ErrorDocument 404 /404.html
 
-# llms.txt con su codificación explícita (LiteSpeed no tomaba el AddType con charset)
-<Files "llms.txt">
+# llms.txt y llms-full.txt con su codificación explícita (LiteSpeed no tomaba el AddType con charset)
+<FilesMatch "^llms(-full)?\.txt$">
   <IfModule mod_headers.c>
     Header always set Content-Type "text/plain; charset=UTF-8"
   </IfModule>
-</Files>
+</FilesMatch>
+
+# Descripción del sitio para agentes de IA (/.well-known/openapi.json y ai-plugin.json): JSON en UTF-8 y
+# legible desde cualquier origen, porque los agentes los leen desde sus propios servidores o navegadores.
+<FilesMatch "^(openapi|ai-plugin)\.json$">
+  <IfModule mod_headers.c>
+    Header always set Content-Type "application/json; charset=UTF-8"
+    Header always set Access-Control-Allow-Origin "*"
+  </IfModule>
+</FilesMatch>
 
 # La página de error no se indexa (también lo dice su <meta name="robots">). "always" para que la cabecera salga
 # también cuando se muestra como respuesta 404.

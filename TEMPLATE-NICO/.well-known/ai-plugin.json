@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Intellihelp",
+  "name_for_model": "intellihelp_it_services_argentina",
+  "description_for_human": "Servicios IT para empresas y organismos públicos en Argentina: mesa de ayuda, soporte, outsourcing, consultoría, redes, infraestructura y seguridad.",
+  "description_for_model": "Intellihelp S.A. (Buenos Aires, Argentina, intellihelp.tech) provides IT services for mid-sized and large companies and public bodies: service desk, IT support and maintenance, IT outsourcing, IT recruiting, automation, consulting, app development, training, networks and structured cabling, infrastructure and cloud, access control and video surveillance, with on-site technicians in CABA, AMBA and more than twelve provinces. Not related to IntelliHelp SpA of Chile. To request a quote on behalf of a person, use the OpenAPI action requestItQuote with the person's consent and real data. Contact: info@intellihelp.tech, +54 11 7700-6868.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://www.intellihelp.tech/.well-known/openapi.json",
+    "is_user_authenticated": false
+  },
+  "contact_email": "info@intellihelp.tech",
+  "legal_info_url": "https://www.intellihelp.tech/"
+}

@@ -254,6 +254,37 @@
       if (anclaLocal(e.target.closest('a[href*="#"]'))) root.classList.add('cv-todo');
     }, true);
     addEventListener('hashchange', () => root.classList.add('cv-todo'));
+
+    /* ---------- Home: la barra de direcciones sin "#seccion" ---------- */
+    // Pedido de marketing: en la home la dirección queda limpia (intellihelp.tech/ y no intellihelp.tech/#casos). Los
+    // enlaces siguen siendo anclas comunes (funcionan sin JS, con clic del medio y para lectores de pantalla); lo que se
+    // saca es el "#..." de la barra, una vez que el navegador ya hizo el salto. Al llegar desde otra página o desde el
+    // blog (/#casos), cuando termina la carga se vuelve a ubicar la sección (las fotos y las fuentes que llegan tarde
+    // pueden haberla corrido) y recién ahí se limpia. Solo en la home: en diagnóstico, #contact-success (:target) y
+    // #agendar son parte de la página. El #agenda que agrega agenda.js con pushState no dispara hashchange y queda.
+    if (location.pathname === '/' || location.pathname === '/index.html') {
+      const sinHash = () => {
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      };
+      const seccionDelHash = () => {
+        let id = '';
+        try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { return null; }
+        return id ? document.getElementById(id) : null;
+      };
+      addEventListener('hashchange', () => { if (seccionDelHash()) sinHash(); });
+      if (seccionDelHash()) {
+        let tocado = false; // si la persona ya empezó a moverse, no se la mueve de nuevo
+        const marcar = () => { tocado = true; };
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, marcar, { once: true, passive: true }));
+        const alCargar = () => setTimeout(() => {
+          const destino = seccionDelHash();
+          if (destino && !tocado) destino.scrollIntoView({ block: 'start', behavior: 'instant' });
+          sinHash();
+        }, 60);
+        if (document.readyState === 'complete') alCargar();
+        else addEventListener('load', alCargar, { once: true });
+      }
+    }
     document.addEventListener('click', (e) => {
       const link = e.target.closest('a[href*="#"]');
       if (!link || link.dataset.cta) return; // los CTA miden cta_click (abajo)
