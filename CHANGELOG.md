@@ -4,6 +4,14 @@ Todos los cambios notables de este proyecto se documentan acá.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y el versionado, [SemVer](https://semver.org/lang/es/).
 
+## [2.2.1] - 2026-12-11
+
+### Changed
+
+- **Diagnóstico sin cargo**: se oculta el recuadro del video de presentación hasta que esté el video. El título y la
+  bajada quedan igual y la reserva sube. Para volver a mostrarlo, sacar `hidden` del bloque `.dx-video` y completar
+  `data-video-src`.
+
 ## [2.2.0] - 2026-12-09
 
 ### Added

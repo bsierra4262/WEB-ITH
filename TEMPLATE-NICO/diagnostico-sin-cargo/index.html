@@ -174,13 +174,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <p class="dx-lead">Para organizaciones que necesitan ordenar su soporte, su infraestructura o su seguridad. En una videollamada con un especialista de Intellihelp, revisamos tu operación y definimos qué conviene resolver primero.</p>
       </div>
 
-      <!-- VIDEO DE PRESENTACIÓN. Mientras no esté, se ve el marco de 16:9 con la marca y el aviso "próximamente".
+      <!-- VIDEO DE PRESENTACIÓN. OCULTO (atributo hidden) hasta que tengamos el video, por pedido de Brian (11/12/2026):
+           el título y la bajada quedan como están. Para volver a mostrarlo, sacar hidden y completar data-video-src.
+           Sin hidden y sin data-video-src se vería el marco de 16:9 con la marca y el aviso "próximamente".
            Para publicarlo alcanza con UN atributo: completar data-video-src con la URL del archivo (.mp4 o .webm,
            por ejemplo "../video/diagnostico.mp4") o de YouTube o Vimeo. diagnostico.js reemplaza el aviso por el
            <video> (arranca sin sonido y en bucle al terminar de cargar la página, con el botón "Activar sonido", se
            frena fuera de pantalla y con "reducir movimiento" no arranca solo) o por el reproductor embebido.
            Opcional: data-video-poster con la imagen de portada (por ejemplo "../img/equipo/diagnostico-poster.webp"). -->
-      <div class="dx-video rv" data-d="0.15" data-video data-video-src="" data-video-poster="" data-video-titulo="Presentación del diagnóstico sin cargo de Intellihelp">
+      <div class="dx-video rv" hidden data-d="0.15" data-video data-video-src="" data-video-poster="" data-video-titulo="Presentación del diagnóstico sin cargo de Intellihelp">
         <div class="dx-video__marco">
           <div class="dx-video__aviso" data-video-aviso>
             <span class="dx-video__play" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
